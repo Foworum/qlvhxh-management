@@ -155,7 +155,7 @@ async function getLifecycle({ userId, roleId, taskId }) {
     .query(`
       DECLARE @t DATE = CAST(SYSDATETIME() AS DATE);
       DECLARE @visible BIT = CASE WHEN EXISTS (SELECT 1 FROM dbo.fn_visible_tasks(@user_id, @role_id, @t) WHERE task_id = @task_id)
-                                    OR EXISTS (SELECT 1 FROM dbo.tasks WHERE task_id = @task_id AND (assigned_by = @user_id OR returned_by = @user_id))
+                                    OR EXISTS (SELECT 1 FROM dbo.tasks WHERE task_id = @task_id AND (assigned_by = @user_id OR (returned_by = @user_id AND status = 'RETURNED')))
                              THEN 1 ELSE 0 END;
       SELECT t.task_id, t.status, t.assignee_id, t.assigned_by, t.accepted_at, t.submitted_at, t.returned_at,
              t.returned_by, ur.full_name AS returned_by_name, t.return_reason, t.reply_symbol, t.parent_task_id,
@@ -169,13 +169,17 @@ async function getLifecycle({ userId, roleId, taskId }) {
       WHERE t.task_id = @task_id AND @visible = 1;
 
       SELECT r.result_id, r.submitted_by, us.full_name AS submitted_by_name, r.submitted_at, r.result_note,
-             r.evidence_note, r.evidence_document_id, d.symbol AS evidence_document_symbol,
-             d.summary AS evidence_document_summary, r.reply_symbol, r.decision, r.decided_by,
+             r.evidence_note,
+             CASE WHEN vd.document_id IS NOT NULL THEN r.evidence_document_id END AS evidence_document_id,
+             CASE WHEN vd.document_id IS NOT NULL THEN d.symbol END AS evidence_document_symbol,
+             CASE WHEN vd.document_id IS NOT NULL THEN d.summary END AS evidence_document_summary,
+             r.reply_symbol, r.decision, r.decided_by,
              ud.full_name AS decided_by_name, r.decided_at, r.decision_note
       FROM dbo.task_results r
       JOIN dbo.users us ON us.user_id = r.submitted_by
       LEFT JOIN dbo.users ud ON ud.user_id = r.decided_by
-      LEFT JOIN dbo.documents d ON d.document_id = r.evidence_document_id
+      LEFT JOIN dbo.fn_visible_documents(@user_id, @role_id) vd ON vd.document_id = r.evidence_document_id
+      LEFT JOIN dbo.documents d ON d.document_id = vd.document_id
       WHERE r.task_id = @task_id AND @visible = 1
       ORDER BY r.submitted_at DESC, r.result_id DESC;
 
