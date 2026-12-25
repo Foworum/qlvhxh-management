@@ -50,13 +50,18 @@ const INTENTS = [
   { intent: "PENDING_SIGN", words: ["cho ky", "trinh ky", "cho duyet", "ky duyet", "phe duyet"] },
   { intent: "INCOMING_UNREGISTERED", words: ["chua vao so", "vao so"] },
   { intent: "EXTENSIONS", words: ["gia han"] },
-  { intent: "MEETINGS", words: ["lich hop", "cuoc hop", "hop "] },
+  {
+    intent: "MEETINGS",
+    words: ["lich hop", "cuoc hop", "hop giao ban", "moi hop", "du hop", "gio hop", "sap hop", "buoi hop", "phong hop"],
+  },
   { intent: "OVERDUE_TASKS", words: ["qua han", "tre han", "bi tre", "cham tien do"] },
   { intent: "DUE_SOON_TASKS", words: ["sap han", "sap den han", "den han", "gan han"] },
   { intent: "FIELD_PROGRESS", words: ["tien do", "linh vuc", "ket qua thuc hien", "ty le hoan thanh"] },
   { intent: "WAITING_DOCS", words: ["ho so cho", "cho xu ly", "cho toi", "van ban cho", "ho so nao"] },
   { intent: "MY_TASKS", words: ["viec cua toi", "bao nhieu viec", "con viec", "dang lam", "nhiem vu"] },
 ];
+
+const NON_MEETING_HOP_RE = /\b(?:tong|phoi|truong|ket|tap|phu|lien|tich|hon|hiep)\s+hop\b|\bhop\s+(?:dong|le|phap|nhat|tac)\b/;
 
 function parseQuestion(question) {
   const text = ` ${normalize(question)} `;
@@ -72,6 +77,9 @@ function parseQuestion(question) {
 
   const match = INTENTS.find((i) => i.words.some((w) => text.includes(` ${w}`)));
   let intent = match ? match.intent : "UNKNOWN";
+  if (intent === "UNKNOWN" && text.includes(" hop ") && !NON_MEETING_HOP_RE.test(text)) {
+    intent = "MEETINGS";
+  }
   // "lĩnh vực Y tế có việc nào quá hạn" -> vẫn là quá hạn; chỉ hỏi "lĩnh vực" chung -> tiến độ
   if (intent === "UNKNOWN" && fieldId) intent = "FIELD_PROGRESS";
   return { intent, fieldId, legal: false, normalized: text.trim() };
