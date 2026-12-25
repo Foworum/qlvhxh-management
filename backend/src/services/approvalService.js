@@ -430,6 +430,7 @@ async function getApprovalDetail({ userId, roleId, approvalId, today }) {
     );
   }
 
+  const canDownload = Boolean(row.can_download);
   const [versionsResult, historyResult, attachmentsResult, auditTrail] =
     await Promise.all([
       pool
@@ -459,18 +460,20 @@ async function getApprovalDetail({ userId, roleId, approvalId, today }) {
           WHERE a.document_id = @document_id
           ORDER BY a.step_no ASC, a.approval_id ASC
         `),
-      pool
-        .request()
-        .input("document_id", sql.Int, row.document_id)
-        .query(`
-          SELECT a.attachment_id, a.document_id, a.version_id, a.original_name,
-                 a.mime_type, a.file_ext, a.size_bytes, a.uploaded_by,
-                 u.full_name AS uploaded_by_name, a.uploaded_at
-          FROM dbo.attachments a
-          JOIN dbo.users u ON u.user_id = a.uploaded_by
-          WHERE a.document_id = @document_id AND a.is_deleted = 0
-          ORDER BY a.uploaded_at DESC, a.attachment_id DESC
-        `),
+      canDownload
+        ? pool
+            .request()
+            .input("document_id", sql.Int, row.document_id)
+            .query(`
+              SELECT a.attachment_id, a.document_id, a.version_id, a.original_name,
+                     a.mime_type, a.file_ext, a.size_bytes, a.uploaded_by,
+                     u.full_name AS uploaded_by_name, a.uploaded_at
+              FROM dbo.attachments a
+              JOIN dbo.users u ON u.user_id = a.uploaded_by
+              WHERE a.document_id = @document_id AND a.is_deleted = 0
+              ORDER BY a.uploaded_at DESC, a.attachment_id DESC
+            `)
+        : Promise.resolve({ recordset: [] }),
       fetchAuditTrail(pool, {
         userId,
         roleId,

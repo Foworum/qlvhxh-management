@@ -395,7 +395,7 @@ async function listOutgoingRegister({ userId, roleId, bookYear, bookCode }) {
   return result.recordset || [];
 }
 
-async function getDocumentDetail({ userId, roleId, documentId }) {
+async function getDocumentDetail({ userId, roleId, documentId, ipAddress = null }) {
   const docId = parseRequiredPositiveInt(documentId, "Mã văn bản");
   const pool = await getPool();
 
@@ -444,6 +444,20 @@ async function getDocumentDetail({ userId, roleId, documentId }) {
       50404,
     );
   }
+
+  // Ghi nhận nhật ký VIEW cho phiên hiện hành (đồng bộ với sprint1Service và đặc tả §3.3).
+  await pool
+    .request()
+    .input("user_id", sql.Int, userId)
+    .input("role_id", sql.Int, roleId)
+    .input("action", sql.VarChar(20), "VIEW")
+    .input("entity_type", sql.VarChar(12), "DOCUMENT")
+    .input("document_id", sql.Int, docId)
+    .input("entity_id", sql.Int, docId)
+    .input("ip_address", sql.VarChar(45), ipAddress ? String(ipAddress).slice(0, 45) : null)
+    .query(`EXEC dbo.sp_write_audit @user_id=@user_id, @role_id=@role_id,
+      @action='VIEW', @entity_type='DOCUMENT', @entity_id=@document_id,
+      @ip_address=@ip_address`);
 
   const canDownload = Boolean(doc.can_download);
   const [handlingsRes, versionsRes, attachmentsRes] = await Promise.all([

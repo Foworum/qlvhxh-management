@@ -393,26 +393,28 @@ async function fetchDocumentContextLists(pool, { userId, roleId, documentId, can
         WHERE h.document_id = @document_id
         ORDER BY h.created_at ASC, h.handling_id ASC
       `),
-    pool
-      .request()
-      .input("document_id", sql.Int, documentId)
-      .query(`
-        SELECT
-          a.attachment_id,
-          a.document_id,
-          a.version_id,
-          a.original_name,
-          a.mime_type,
-          a.file_ext,
-          a.size_bytes,
-          a.uploaded_by,
-          u.full_name AS uploaded_by_name,
-          a.uploaded_at
-        FROM dbo.attachments a
-        JOIN dbo.users u ON u.user_id = a.uploaded_by
-        WHERE a.document_id = @document_id AND a.is_deleted = 0
-        ORDER BY a.uploaded_at DESC, a.attachment_id DESC
-      `),
+    Boolean(canDownload)
+      ? pool
+          .request()
+          .input("document_id", sql.Int, documentId)
+          .query(`
+            SELECT
+              a.attachment_id,
+              a.document_id,
+              a.version_id,
+              a.original_name,
+              a.mime_type,
+              a.file_ext,
+              a.size_bytes,
+              a.uploaded_by,
+              u.full_name AS uploaded_by_name,
+              a.uploaded_at
+            FROM dbo.attachments a
+            JOIN dbo.users u ON u.user_id = a.uploaded_by
+            WHERE a.document_id = @document_id AND a.is_deleted = 0
+            ORDER BY a.uploaded_at DESC, a.attachment_id DESC
+          `)
+      : Promise.resolve({ recordset: [] }),
     fetchAuditTrail(pool, {
       userId,
       roleId,

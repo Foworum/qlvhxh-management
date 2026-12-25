@@ -130,6 +130,7 @@ router.get("/:id", async (req, res, next) => {
       userId: req.auth.user.user_id,
       roleId: req.auth.active_role.role_id,
       documentId: req.params.id,
+      ipAddress: getClientIp(req),
     });
     return sendSuccess(res, data);
   } catch (error) {
