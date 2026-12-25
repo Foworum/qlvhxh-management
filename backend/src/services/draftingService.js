@@ -6,7 +6,7 @@
  */
 const { sql, getPool } = require("../config/db");
 const { AppError } = require("../utils/apiResponse");
-const { parsePositiveInt } = require("../utils/workflowHelpers");
+const { parsePositiveInt, parseIsoDate } = require("../utils/workflowHelpers");
 const { listTemplates, getTemplate, normalizeContent } = require("../utils/nd30Templates");
 const { checkFormat } = require("../utils/nd30Checker");
 const { buildDocx } = require("../utils/nd30Docx");
@@ -193,8 +193,7 @@ async function sendDown({ userId, roleId, documentId, toUserIds, purpose, instru
   if (!ids.length) throw new AppError(400, "BAD_REQUEST", "Chọn ít nhất 1 người nhận.", 50400);
   if (ids.length > 30) throw new AppError(400, "BAD_REQUEST", "Tối đa 30 người nhận mỗi lần gửi.", 50400);
   const text = (v, max) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
-  const due = typeof dueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? dueDate : null;
-  if (dueDate && !due) throw new AppError(400, "BAD_REQUEST", "Hạn phải theo định dạng YYYY-MM-DD.", 50400);
+  const due = dueDate ? parseIsoDate(dueDate, "Hạn") : null;
 
   const pool = await getPool();
   const r = await pool

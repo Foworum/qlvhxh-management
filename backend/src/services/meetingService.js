@@ -24,7 +24,7 @@ function parseLocalDateTime(value, label) {
   }
   const [y, mo, d, h, mi, se] = m.slice(1).map((x) => Number(x || 0));
   const date = new Date(Date.UTC(y, mo - 1, d, h, mi, se));
-  if (date.getUTCMonth() + 1 !== mo || date.getUTCDate() !== d || h > 23 || mi > 59) {
+  if (date.getUTCMonth() + 1 !== mo || date.getUTCDate() !== d || h > 23 || mi > 59 || se > 59) {
     throw new AppError(400, "BAD_REQUEST", `${label} không hợp lệ.`, 50400);
   }
   return date;

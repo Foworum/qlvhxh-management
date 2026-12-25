@@ -77,9 +77,11 @@ function ruleSoKyHieu(c, tpl) {
   if (number) {
     if (!/^\d+$/.test(number)) {
       out.push(issue("SO_CHU_SO_A_RAP", "so_ky_hieu", "error", "Số của văn bản ghi bằng chữ số Ả Rập."));
+    } else if (Number(number) <= 0) {
+      out.push(issue("SO_LON_HON_0", "so_ky_hieu", "error", "Số của văn bản phải bắt đầu từ 01 (lớn hơn 0)."));
     } else if (Number(number) < 10 && !number.startsWith("0")) {
       out.push(issue("SO_THEM_SO_0", "so_ky_hieu", "error", "Số nhỏ hơn 10 phải thêm số 0 phía trước (VD: 05).",
-        raw.replace(`${number}/`, `0${number}/`)));
+        `Số: 0${number}/${symbol.trim()}`));
     }
   }
   if (/\s/.test(symbol.trim()) || /\s[-/]|[-/]\s/.test(raw.replace(/^Số:\s*\S*/, ""))) {
@@ -123,8 +125,8 @@ function ruleDiaDanhNgay(c) {
   if (place.split(/\s+/).some((w) => w && w[0] !== w[0].toUpperCase())) {
     out.push(issue("DIA_DANH_VIET_HOA", "dia_danh_ngay", "error", "Địa danh viết hoa chữ cái đầu của mỗi âm tiết."));
   }
-  if (!/^\d+$/.test(d) || !/^\d+$/.test(mo) || !/^\d{4}$/.test(y)) {
-    out.push(issue("NGAY_THANG_CHU_SO", "dia_danh_ngay", "error", "Ngày, tháng, năm ghi bằng chữ số Ả Rập."));
+  if (!/^\d{1,2}$/.test(d) || !/^\d{1,2}$/.test(mo) || !/^\d{4}$/.test(y)) {
+    out.push(issue("NGAY_THANG_CHU_SO", "dia_danh_ngay", "error", "Ngày, tháng (1–2 chữ số) và năm (4 chữ số) ghi bằng chữ số Ả Rập."));
     return out;
   }
   const dn = Number(d), mn = Number(mo), yn = Number(y);
@@ -269,7 +271,7 @@ const RULES = [ruleRequiredFilled, ruleCoQuan, ruleSoKyHieu, ruleDiaDanhNgay, ru
 /** Số quy tắc (mã lỗi) bộ kiểm tra có thể phát hiện – hiển thị cho người dùng biết phạm vi kiểm tra. */
 const RULE_CODES = [
   "TRUONG_BAT_BUOC", "CON_CHO_TRONG", "CO_QUAN_IN_HOA", "CO_QUAN_CHU_QUAN_IN_HOA", "CO_QUAN_KHONG_VIET_TAT",
-  "SO_KY_HIEU_DINH_DANG", "SO_CHU_SO_A_RAP", "SO_THEM_SO_0", "KY_HIEU_KHONG_CACH", "KY_HIEU_KHOP_TEN_LOAI",
+  "SO_KY_HIEU_DINH_DANG", "SO_CHU_SO_A_RAP", "SO_LON_HON_0", "SO_THEM_SO_0", "KY_HIEU_KHONG_CACH", "KY_HIEU_KHOP_TEN_LOAI",
   "KY_HIEU_CO_CO_QUAN", "CONG_VAN_KHONG_TEN_LOAI", "KY_HIEU_IN_HOA", "DIA_DANH_NGAY_DINH_DANG", "DIA_DANH_VIET_HOA",
   "NGAY_THANG_CHU_SO", "NGAY_THANG_HOP_LE", "DIA_DANH_KHONG_CHU_SO", "NGAY_THANG_THEM_SO_0", "THANG_KHONG_THEM_0", "CONG_VAN_V_V",
   "TRICH_YEU_KHONG_DAU_CUOI", "TRICH_YEU_NGAN_GON", "KINH_GUI_CO", "CAN_CU_CO", "CAN_CU_MO_DAU",
